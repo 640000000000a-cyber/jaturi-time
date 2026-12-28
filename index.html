@@ -339,10 +339,13 @@ addEventListener('storage',e=>{ /* 같은 브라우저의 다른 창 */
 document.addEventListener('focusout',()=>{if(waitDraw){waitDraw=false;setTimeout(draw)}});
 function demo(){S=sample();const t=today;today=S.from;build();today=t;let n=0; /* 예시 기록: 지난 세션 여섯 중 다섯은 완료 */
   for(const k of Object.keys(P.at).sort())if(k.slice(0,10)<t&&n++%6!==4)S.done[k]=[P.at[k].g,P.at[k].s,len()]}
+/* 이름만 정하고 아무것도 넣지 않은 사용자인지. 직접 비운 계획(blank)은 빼고 본다 */
+function bare(s){if(s.blank||s.sample||s.goals.length||Object.keys(s.done).length||Object.keys(s.pin).length||!ok(s.from)||s.to!==add(s.from,27))return false;
+  const f=x=>JSON.stringify([x.L,x.R,x.max,x.wk,x.we,x.events.map(({id,...e})=>e)]);return f(s)===f(base())}
 function openP(id){
   shut();if(C?.id===id)return;
   if(C){C.S=S;if(C.sy.dirty){clearTimeout(C.tm);push(C)}}
-  const c=get(id)||(cs[id]={id,S:null,sy:{base:null,dirty:false}});C=c;if(c.S)S=c.S;else{demo();c.S=S}
+  const c=get(id)||(cs[id]={id,S:null,sy:{base:null,dirty:false}});C=c;if(c.S&&!bare(c.S))S=c.S;else{const n=c.S?.name;demo();c.S=S;if(n!=null){S.name=n;save()}}
   LS.set(LAST(),id);T=LS.get(TX(id));undo=was=drag=null;waitDraw=false;clearTimeout(lt);$('toast').hidden=true;sel=today;draw();tick()}
 function start(){const l=people(),z=LS.get(LAST());openP(l.includes(z)?z:l[0]||(dead.planner?newId():'planner'))}
 async function kill(id){
@@ -567,8 +570,8 @@ function whoD(ask){
   $('dlg').innerHTML=ask?`<h2>${n} 사용자를 삭제할까요?</h2><p style="margin-top:10px">이 사용자의 기간, 일정, 목표, 완료 기록이 모두 지워지고 되돌릴 수 없습니다. 다른 사용자의 계획은 그대로입니다.</p><button class="btn" id="pk" data-pk="${esc(C.id)}">삭제</button><button class="btn q" id="pb" data-who>취소</button>`:
   `<h2>사용자</h2><p style="margin-top:8px">사용자마다 기간, 일정, 목표, 기록을 따로 저장합니다. ${dbx?'내 계정에만 저장되어 다른 계정에서는 보이지 않습니다.':'지금은 이 기기에만 저장됩니다.'+(LOCAL?' 브라우저 기록을 지우면 함께 사라지니 가끔 백업해 두세요.':'')}</p>
   <div class="ppl">${l.map(i=>`<button id="p-${esc(i)}" data-p="${esc(i)}" aria-pressed="${i===C.id}">${esc(pname(i))}</button>`).join('')}</div>
-  <label>지금 사용자 이름<input id="pname" value="${esc(S.name)}" maxlength="20" autocomplete="off"></label>
-  <form id="addp"><label>새 사용자<input id="pnew" maxlength="20" placeholder="예: 민지" autocomplete="off"></label><button class="btn">추가</button></form>
+  <form id="addp"><label>새 사용자 (예시 계획부터 시작)<input id="pnew" maxlength="20" placeholder="예: 민지" autocomplete="off"></label><button class="btn">추가</button></form>
+  <label style="margin-top:14px">지금 사용자 이름만 고치기 (계획은 그대로)<input id="pname" value="${esc(S.name)}" maxlength="20" autocomplete="off"></label>
   ${l.length>1?`<button class="btn q" id="pd" data-pd0>${n} 사용자 삭제</button>`:''}${LOCAL?'<button class="btn q" id="bks" data-bks>백업 파일로 저장</button><button class="btn q" id="bkl" data-bkl>백업 불러오기</button>':''}<button class="btn q" data-close>닫기</button>`;
   if(!$('dlg').open)$('dlg').showModal()}
 $('bkf').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)loadBak(f)});
@@ -600,7 +603,7 @@ document.addEventListener('click',e=>{
   else if('who' in q)whoD();
   else if('pd0' in q)whoD(1);
   else if(q.pk){const n=pname(q.pk);shut();kill(q.pk);toast(n+' 사용자를 삭제했습니다.',1)}
-  else if(q.p)openP(q.p);
+  else if(q.p){openP(q.p);location.hash='all';scrollTo(0,0)}
   else if('bks' in q)saveBak();
   else if('bkl' in q)$('bkf').click();
   else if(q.ck){const k=q.ck,a=P.at[k];shut();change(()=>{if(S.done[k])delete S.done[k];else S.done[k]=[a.g,a.s||'',len()]});
@@ -625,7 +628,7 @@ document.addEventListener('click',e=>{
   else if(q.ea){const x=ev('',q.ea==='w'?{days:[1,2,3,4,5]}:{kind:'d',all:true});change(()=>S.events.push(x));focus('en'+x.id)}
   else if(q.ed){const [i,w]=q.ed.split('|');change(()=>{const x=S.events.find(y=>y.id===i);x.days=x.days.includes(+w)?x.days.filter(y=>y!==+w):[...x.days,+w]})}
   else if(q.ex)change(()=>S.events=S.events.filter(x=>x.id!==q.ex),'일정을 삭제했습니다.');
-  else if('wipe' in q){T=null;keepT();change(()=>{const k=S;S=base();S.name=k.name;if(!k.sample)for(const f of ['wk','we','L','R','max'])S[f]=k[f]},'비웠습니다. 기간부터 정해 보세요.');location.hash='setup';scrollTo(0,0)}
+  else if('wipe' in q){T=null;keepT();change(()=>{const k=S;S=base();S.name=k.name;S.blank=1;if(!k.sample)for(const f of ['wk','we','L','R','max'])S[f]=k[f]},'비웠습니다. 기간부터 정해 보세요.');location.hash='setup';scrollTo(0,0)}
   else if('fold' in q){fold=!fold;try{localStorage.setItem(KEY+'-fold',fold?'1':'0')}catch(e){}live()}
   else if('keep' in q)change(()=>{delete S.sample});
 });
@@ -642,6 +645,9 @@ setInterval(()=>{const t=iso(new Date());if(drag||!C)return;if(t!==today){if(sel
 boot();
 }
 </script>
-<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.storage?.persist?.().catch(()=>{});</script>
+<script>if('serviceWorker' in navigator){const w=navigator.serviceWorker,had=!!w.controller;let on=0;
+const go=()=>document.getElementById('ring')||document.getElementById('dlg').open||/INPUT|SELECT/.test(document.activeElement?.tagName)?setTimeout(go,2000):location.reload();
+w.addEventListener('controllerchange',()=>{if(had&&!on){on=1;go()}});
+w.register('sw.js',{updateViaCache:'none'}).then(r=>document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})).catch(()=>{})}navigator.storage?.persist?.().catch(()=>{});</script>
 </body>
 </html>
