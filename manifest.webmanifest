@@ -3,7 +3,7 @@
  "short_name": "자투리 시간",
  "lang": "ko",
  "start_url": "./",
- "scope": "./",
+ "scope": "/",
  "display": "standalone",
  "background_color": "#ffe83b",
  "theme_color": "#ffe83b",

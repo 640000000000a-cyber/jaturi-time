@@ -368,11 +368,13 @@ nav a[hidden]{display:none}
 @media(max-width:640px){.ttl h1{flex:none;white-space:nowrap}#memo{min-height:40px;padding:0 12px;font-size:14px}.run .ttl h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 @media(max-width:340px){.hb{gap:6px}#memo,#who{padding-inline:10px}#memo b{margin-left:4px}}
 #lns{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:14px;color:var(--mute)}#lns:empty{display:none}#lns .warn{color:var(--red)}
+#apgo{flex:none;display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 14px 0 6px;border-radius:22px;background:#fff;color:#111;box-shadow:inset 0 0 0 1.5px #111;font-weight:700;text-decoration:none;white-space:nowrap}#apgo[hidden]{display:none}#apgo svg{width:32px;height:32px;border-radius:50%}.ksc small{display:block;font-weight:400;font-size:14px;margin-top:2px}.ksc button{text-align:start;padding-block:10px}
+@media(max-width:640px){#apgo{min-height:40px;width:40px;padding:0;justify-content:center;overflow:hidden}#apgo span{display:none}#apgo svg{width:40px;height:40px}}@media(max-width:374px){.jtr,.run #apgo{display:none}}
 </style>
 </head>
 <body>
 <header class="band">
-  <div class="top"><div class="ttl"><h1>자투리 시간 관리</h1><div class="hb"><button id="memo" data-memo hidden aria-haspopup="dialog"></button><button id="who" data-who hidden aria-haspopup="dialog"></button></div></div><div class="next" id="next"></div></div>
+  <div class="top"><div class="ttl"><h1><span class="jtr">자투리 </span>시간 관리</h1><div class="hb"><a id="apgo" hidden aria-label="할 일 앱 열기"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#ffe680"/><g stroke="#43302b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M33 14c-7-2-6-9 0-10 0 4 4 4 6 1 2 5-1 8-6 9" fill="#ffc933"/><path d="M12 42C12 22 21 13 32 13s20 9 20 29Z" fill="#ffc933"/><path d="M27.500 31q4.500-3.500 9 0-4.500 5-9 0Z" fill="#ff8f33"/><rect x="11" y="36" width="42" height="22" rx="8" fill="#fff"/><path d="M25 47l5 5 10-10" fill="none" stroke="#ff6f9c" stroke-width="5"/><path d="M15 40a4 4 0 0 1 0-8 4 4 0 0 1 5 6M49 40a4 4 0 0 0 0-8 4 4 0 0 0-5 6" fill="#ffc933"/></g><g fill="#43302b"><circle cx="24" cy="26" r="2.600"/><circle cx="40" cy="26" r="2.600"/></g><g fill="#ff9dbb"><ellipse cx="19" cy="30.500" rx="3" ry="2"/><ellipse cx="45" cy="30.500" rx="3" ry="2"/></g></svg><span>할 일 앱</span></a><button id="memo" data-memo hidden aria-haspopup="dialog"></button><button id="who" data-who hidden aria-haspopup="dialog"></button></div></div><div class="next" id="next"></div></div>
   <nav aria-label="화면"><a href="#all">한눈에</a><a href="#week">주간표</a><a href="#todo">할 일</a><a href="#stats">통계</a><a href="#goals">목표<span> 나누기</span></a><a href="#table" hidden>시간표</a><a href="#exam" hidden>시험</a><a href="#acad">학원</a><a href="#setup">기간·일정</a></nav>
 </header>
 <main class="band"><div id="note"></div><div id="live"></div><div id="view"></div><p id="sync" role="status"></p></main>
@@ -555,11 +557,11 @@ const legend=x=>`<p class="leg"><span>${mk(1)}잘함</span><span>${mk(2)}보통<
 
 /* ---------- 할 일 목록: 할 일 앱과 시간 관리 앱의 메모가 함께 쓰는 부분 ----------
    계정(가족)마다 따로 둔다. 기기에 먼저 저장하고(jaturi-todo-v1:<계정>), 로그인되어 있으면 서버와 맞춘다. 같은 항목은 나중에 고친 쪽이 남는다.
-   항목: n 글, k 끝냄, d 날짜, o 순서, x 지움, at 고친 시각, y 아직 서버에 안 올림. '_name' 항목은 계정 이름이다
+   항목: n 글, k 끝냄, d 날짜, o 순서, f 끝낸 날, c 치움(목록에는 없고 통계에만 남음), x 지움, at 고친 시각, y 아직 서버에 안 올림. '_name' 항목은 계정 이름이다
    아래 키는 공개용이다. 서버의 접근 규칙이 로그인한 본인의 목록만 내준다 */
 const TODO=(()=>{
   const U='https://xjgkhrxdoixmqnzfphdu.supabase.co',K='sb_publishable__VzpPD2b6GAcS_HNT3kDEg_Wgc7ASi9';
-  const DB='jaturi-todo-v1:',AU='jaturi-todo-auth:',CUR='jaturi-todo-cur',LN='jaturi-todo-link',NM='_name',MAX=500,fs=[],errs={};
+  const DB='jaturi-todo-v1:',AU='jaturi-todo-auth:',CUR='jaturi-todo-cur',LN='jaturi-todo-link',NM='_name',MAX=500,fs=[],hs=[],errs={};
   let busy=null,again=false,tm=0,act=Date.now(),n=0,me='',runs=0;
   const rd=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},wr=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}},rm=k=>{try{localStorage.removeItem(k)}catch(e){}};
   const load=u=>{const s=rd(DB+u);return s&&s.m&&typeof s.m==='object'?s:{s:0,m:{}}},au=u=>{const a=u?rd(AU+u):null;return a?.uid===u&&u?a:null};
@@ -568,13 +570,17 @@ const TODO=(()=>{
   /* 이름이 같은 계정. 둘 이상이면 누구 것인지 모르므로 잇지 않는다 */
   const named=s=>norm(s)?accts().filter(u=>load(u).s&&name(u)===norm(s)):[],byName=s=>{const l=named(s);return l.length===1?l[0]:''};
   const cur=()=>{const l=accts(),c=rd(CUR);return l.includes(c)?c:l[0]||''};
-  const item=v=>({n:String(v?.n??'').trim().slice(0,200),k:v?.k?1:0,d:/^\d{4}-\d\d-\d\d$/.test(v?.d)?v.d:'',o:+v?.o||0});
-  const list=(u=me)=>Object.entries(load(u).m).filter(([id,v])=>id!==NM&&!v.x&&v.n).map(([id,v])=>({id,n:v.n,k:v.k?1:0,d:v.d||'',o:v.o||0})).sort((a,b)=>a.o-b.o||(a.id<b.id?-1:1));
+  const item=v=>({n:String(v?.n??'').trim().slice(0,200),k:v?.k?1:0,d:/^\d{4}-\d\d-\d\d$/.test(v?.d)?v.d:'',o:+v?.o||0,...(v?.k&&/^\d{4}-\d\d-\d\d$/.test(v?.f)?{f:v.f}:{}),...(v?.k&&v?.c?{c:1}:{})}),ymd=t=>{const d=new Date(t);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+  const list=(u=me)=>Object.entries(load(u).m).filter(([id,v])=>id!==NM&&!v.x&&!v.c&&v.n).map(([id,v])=>({id,n:v.n,k:v.k?1:0,d:v.d||'',o:v.o||0})).sort((a,b)=>a.o-b.o||(a.id<b.id?-1:1));
+  /* 통계용: 치운 것까지 모두. f는 끝낸 날(예전에 끝낸 것은 마지막으로 고친 날) */
+  const past=(u=me)=>Object.entries(load(u).m).filter(([id,v])=>id!==NM&&!v.x&&v.n).map(([id,v])=>({id,n:v.n,k:v.k?1:0,d:v.d||'',f:v.k?v.f||ymd(v.at):'',at:v.at||0})).sort((a,b)=>a.at-b.at);
   const tell=()=>fs.forEach(f=>{try{f()}catch(e){console.error(e)}});
-  /* 고치기: f 안에서 put(id,{바꿀 값})을 부른다. 지울 때는 {x:1}, 되살릴 때는 {x:0} */
+  /* 고치기: f 안에서 put(id,{바꿀 값})을 부른다. 지울 때는 {x:1}, 되살릴 때는 {x:0}. 끝낸 것은 {x:1}이면 통계에 남기고 치우며, {x:2}라야 아주 지운다. 치운 것은 1000개, 400일까지 둔다 */
   function edit(f,u=me){
     const s=load(u);let hi=0,c=0;for(const k in s.m)hi=Math.max(hi,s.m[k].o||0);
-    f((id,p)=>{const o=s.m[id];hi=Math.max(hi+1,Date.now());s.m[id]={n:'',k:0,d:'',o:hi,...o,...p,at:Math.max(Date.now(),(o?.at||0)+1),y:1};c++});
+    f((id,p)=>{const o=s.m[id];hi=Math.max(hi+1,Date.now());const v={n:'',k:0,d:'',o:hi,...o,...p,at:Math.max(Date.now(),(o?.at||0)+1),y:1};
+      if('x' in p){v.c=p.x===1&&v.k?1:0;v.x=p.x&&!v.c?1:0}if(!v.k)v.c=0;v.f=!v.k?'':o?.k?o.f||ymd(o.at):ymd(Date.now());s.m[id]=v;c++});
+    Object.values(s.m).filter(v=>v.c&&!v.x).sort((a,b)=>b.at-a.at).forEach((v,i)=>{if(i>=1000||v.at<Date.now()-3456e7)Object.assign(v,{x:1,c:0,at:Math.max(Date.now(),v.at+1),y:1})});
     if(!c)return true;const ok=wr(DB+u,s);kick(600);return ok}
   const setName=(u,s)=>edit(p=>p(NM,{n:norm(s).slice(0,20),x:0}),u);
   function kick(ms){clearTimeout(tm);tm=setTimeout(sync,ms)}
@@ -593,7 +599,7 @@ const TODO=(()=>{
   async function lock(f){let ran=0;if(!navigator.locks)return f();try{return await navigator.locks.request('jaturi-todo',()=>{ran=1;return f()})}catch(e){if(ran)throw e;return f()}}
   async function one(u){
     if(!au(u)||au(u).lost)return;const T='/rest/v1/todos',rows=[];
-    for(;;){const r=await call(u,`${T}?select=id,data,deleted,updated_at&order=id&limit=1000&offset=${rows.length}`);rows.push(...r);if(r.length<1000)break}
+    for(;;){const r=await call(u,`${T}?select=id,data,deleted,updated_at&id=not.like.plan.*&order=id&limit=1000&offset=${rows.length}`);rows.push(...r);if(r.length<1000)break}
     if(!au(u))return;
     const s=load(u),old=JSON.stringify(s),seen=new Set();
     for(const r of rows){if(!/^[\w-]{1,40}$/.test(r?.id))continue;seen.add(r.id);const o=s.m[r.id],at=+r.updated_at||0;if(!o||at>=o.at)s.m[r.id]={...item(r.data),x:r.deleted?1:0,at}}
@@ -606,7 +612,8 @@ const TODO=(()=>{
     /* 지운 지 90일이 넘은 흔적은 하루에 한 번 치운다 */
     const d=Math.floor(Date.now()/864e5);if(au(u)?.gc!==d&&rows.some(r=>r.deleted&&+r.updated_at<Date.now()-7776e6)){await call(u,`${T}?deleted=eq.true&updated_at=lt.${Date.now()-7776e6}`,{method:'DELETE'});const c=au(u);if(c)wr(AU+u,{...c,gc:d})}}
   /* 보고 있는 계정과 아직 못 올린 계정을 맞춘다. 가끔은 이름이 바뀌었는지 보려고 모든 계정을 맞춘다 */
-  async function once(){const all=runs++%4===0||!me;for(const u of accts())if(all||u===me||left(u)||!load(u).s)try{await one(u);errs[u]=''}catch(e){errs[u]=why(e)}}
+  async function once(){const all=runs++%4===0||!me;for(const u of accts())if(all||u===me||left(u)||!load(u).s)try{await one(u);errs[u]=''}catch(e){errs[u]=why(e)}
+    for(const h of hs)try{await h.go()}catch(e){console.error(e)}}
   const why=e=>e.lost?'':e.st===429?'요청이 잠시 막혔습니다. 조금 뒤 다시 맞춥니다.':e.st===401||e.st===403?'서버가 접근을 거절했습니다.':e.st&&e.st<500?'서버가 요청을 받지 않았습니다. ('+(e.code||e.st)+')':navigator.onLine===false?'인터넷이 끊겨 있습니다. 연결되면 다시 맞춥니다.':'서버에 연결하지 못했습니다. 잠시 뒤 다시 맞춥니다.';
   function sync(){
     clearTimeout(tm);if(busy){again=true;return busy}
@@ -628,16 +635,19 @@ const TODO=(()=>{
     fs.push(f);if(n++)return;
     addEventListener('storage',e=>{if(!e.key||e.key.startsWith('jaturi-todo-'))tell()});
     addEventListener('online',()=>kick(300));addEventListener('focus',()=>kick(300));
-    document.addEventListener('visibilitychange',()=>{act=Date.now();document.hidden?left()&&sync():kick(100)});
+    document.addEventListener('visibilitychange',()=>{act=Date.now();document.hidden?(left()||hs.some(h=>h.dirty()))&&sync():kick(100)});
     for(const t of ['pointerdown','keydown'])addEventListener(t,()=>{act=Date.now()},{passive:true,capture:true});
     /* 보고 있을 때는 15초마다, 5분 넘게 손대지 않으면 2분마다 맞춘다 */
     let i=0;setInterval(()=>{if(document.hidden||!accts().length)return;i++;if(Date.now()-act<3e5||i%8===0)sync()},15000);
     kick(50)}
-  return {MAX,LN,norm,accts,name,named,byName,setName,cur,pick,use,list,edit,sync,login,logout,st,start,has:(id,u=me)=>!!load(u).m[id],ready:u=>st(u).ready}})();
+  /* 두 앱을 오갈 때 보던 계정을 넘긴다. 15초 안에 열린 것만 받는다 */
+  const GO='jaturi-go',went=()=>{const g=rd(GO);rm(GO);return g&&Date.now()-g.t<15000&&accts().includes(g.u)?g.u:''},app=(k,f)=>location.protocol==='file:'?f:'../'+(/\/jaturi-/.test(location.pathname)?'jaturi-':'')+k+'/';
+  /* hook: 시간 관리 앱이 계획(id가 plan.으로 시작하는 줄)을 맞추는 자리 */
+  return {req:call,kick,why,hook:h=>hs.push(h),leave:u=>wr(GO,{u,t:Date.now()}),went,app,MAX,LN,norm,accts,name,named,byName,setName,cur,pick,use,list,past,edit,sync,login,logout,st,start,has:(id,u=me)=>!!load(u).m[id],ready:u=>st(u).ready}})();
 /* 메모와 할 일 목록 잇기: 사용자 이름과 이 기기에 로그인된 할 일 계정의 이름이 같으면 잇는다.
    lnU: 지금 이어진 계정, lnB: 마지막으로 목록에서 받은 메모(저장할 때 이것과 견주어 여기서 바꾼 것만 넘긴다)
    jaturi-todo-link: {사용자: 이미 합친 계정}. 처음 이을 때만 두 목록을 합친다 */
-let lnU='',lnB=null,lnH='';const lnX={};
+let lnU='',lnB=null,lnH='',lnW=0;const lnX={};
 const lnC=l=>l.map(({id,n,k})=>({id,n,k})),lnJ=l=>JSON.stringify(lnC(l)),lnM=()=>LS.get(TODO.LN)||{},lnSet=(id,u)=>{const m=lnM();if((m[id]||'')===u)return;if(u)m[id]=u;else delete m[id];LS.set(TODO.LN,m)};
 const lnOn=()=>!!lnU&&!!C&&TODO.ready(lnU);
 /* 이름이 같은 사용자가 여럿이면 첫 사용자만 잇는다 */
@@ -658,7 +668,7 @@ function lnPut(){
   const b=new Map(lnB.map(x=>[x.id,x])),s=new Set(S.memo.map(x=>x.id));
   if(TODO.edit(p=>{for(const x of S.memo){const o=b.get(x.id);if(!o)p(x.id,{n:x.n,k:x.k,x:0});else if(o.n!==x.n||o.k!==x.k)p(x.id,{...(o.n!==x.n?{n:x.n}:{}),...(o.k!==x.k?{k:x.k}:{})})}
     for(const x of lnB)if(!s.has(x.id))p(x.id,{x:1})},lnU))lnB=lnC(S.memo)}
-function lnGo(){if(!C||!S)return;if(lnTake()&&$('mml')&&!moE)mmL();mmB();lnS()}
+function lnGo(){if(!C||!S)return;if(lnTake()&&$('mml')&&!moE)mmL();mmB();lnS();ksSay()}
 function lnS(){
   const e=$('lns');if(!e||!LOCAL)return;const n=esc(pname(C.id)),s=TODO.st(lnU),b=x=>`<button class="btn q" id="lnin" data-ln="in">${x}</button>`,o=TODO.accts().filter(u=>TODO.name(u));
   const h=lnOn()?s.lost?`<p class="warn">${n} 계정의 로그인이 풀려 이 기기에만 저장합니다.</p>`+b('다시 로그인'):`<p>할 일 앱의 ${n} 계정과 같은 목록입니다. ${s.err||(s.left?'저장하고 있습니다.':'계정에 저장됨.')}</p>`
@@ -666,10 +676,84 @@ function lnS(){
     :`<p>할 일 앱의 계정 이름이 '${n}'이면 그 목록이 여기에도 보입니다.${o.length?' 이 기기에 로그인된 계정: '+o.map(u=>esc(TODO.name(u))).join(', ')+'.':''}</p>`+b(n+' 계정으로 로그인');
   if(h!==lnH||!e.innerHTML){e.innerHTML=lnH=h}}
 function lnIn(){
-  const m=lnU?TODO.st(lnU).email:'';$('dlg').innerHTML=`<h2>할 일 계정 로그인</h2><p style="margin-top:8px">${esc(pname(C.id))} 사용자가 할 일 앱에서 쓰는 이메일과 비밀번호를 적으세요.</p><form id="lnf"><label style="margin-top:14px">이메일<input id="lnm" type="email" required autocomplete="username" value="${esc(m)}"></label><label style="margin-top:14px">비밀번호<input id="lnp" type="password" required autocomplete="current-password"></label><p id="lne" class="warn" role="alert"></p><button class="btn" id="lnb">로그인</button></form><button class="btn q" data-memo>뒤로</button>`;$(m?'lnp':'lnm').focus()}
+  const m=lnU?TODO.st(lnU).email:'';$('dlg').innerHTML=`<h2>계정 로그인</h2><p style="margin-top:8px">${esc(pname(C.id))} 사용자가 할 일 앱에서 쓰는 이메일과 비밀번호를 적으세요. 계획, 기록, 일기, 메모가 이 계정에 저장됩니다.</p><form id="lnf"><label style="margin-top:14px">이메일<input id="lnm" type="email" required autocomplete="username" value="${esc(m)}"></label><label style="margin-top:14px">비밀번호<input id="lnp" type="password" required autocomplete="current-password"></label><p id="lne" class="warn" role="alert"></p><button class="btn" id="lnb">로그인</button></form><button class="btn q" ${lnW?'data-who':'data-memo'}>뒤로</button>`;$(m?'lnp':'lnm').focus()}
 /* 로그인한 계정의 이름이 사용자 이름과 다를 때 */
-function lnNo(n){$('dlg').innerHTML=`<h2>이름이 다릅니다</h2><p style="margin-top:8px">로그인한 계정의 이름은 '${esc(n)}'이고, 지금 사용자는 '${esc(pname(C.id))}'입니다. 이름이 같아야 메모가 이어집니다.</p><button class="btn" id="lnr" data-ln="as" data-n="${esc(n)}">사용자 이름을 '${esc(n)}'(으)로 바꾸기</button><button class="btn q" data-memo>그대로 두기</button>`;$('lnr').focus()}
-function lnDo(q){if(q.ln==='in')return lnIn();S.name=q.n;save();head();lnGo();mmD()}
+function lnNo(n){$('dlg').innerHTML=`<h2>이름이 다릅니다</h2><p style="margin-top:8px">로그인한 계정의 이름은 '${esc(n)}'이고, 지금 사용자는 '${esc(pname(C.id))}'입니다. 이름이 같아야 계획과 메모가 이어집니다.</p><button class="btn" id="lnr" data-ln="as" data-n="${esc(n)}">사용자 이름을 '${esc(n)}'(으)로 바꾸기</button><button class="btn q" ${lnW?'data-who':'data-memo'}>그대로 두기</button>`;$('lnr').focus()}
+function lnDo(q){if(q.ln==='in'){lnW=q.w?1:0;return lnIn()}S.name=q.n;save();head();lnGo();lnW?whoD():mmD()}
+/* ---------- 계획 잇기(설치판) ----------
+   이름이 같은 계정에 계획(plan.main)과 해마다의 일기(plan.note-연도)를 둔다. 메모는 할 일 목록으로 따로 이어지고, 이름과 돌고 있는 시계는 기기마다 다르다.
+   마지막으로 맞춘 모습(ksB)과 견주어 여기서 바꾼 것과 다른 기기에서 바꾼 것을 항목마다 합친다. 같은 항목을 둘 다 바꿨으면 나중에 고친 쪽을 쓴다.
+   서버에는 내가 본 판(updated_at) 위에만 덮어쓴다. 그 사이 바뀌었으면 다시 받아 합친다 */
+const ksB=(u,id)=>'jaturi-plan-base:'+u+':'+id,ksN=(u,id)=>'jaturi-plan-note:'+u+':'+id,ksE=id=>'jaturi-plan-ed:'+id,ksP='/rest/v1/todos';
+const ksC=x=>Array.isArray(x)?x.map(ksC):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,ksC(x[k])])):x,ksJ=x=>JSON.stringify(ksC(x));
+const ksCut=s=>{const {name,memo,diary,...o}=s;return o},ksFix=s=>{if(!Array.isArray(s?.goals)||!Array.isArray(s.events))throw Object.assign(Error(),{ks:'계정에 저장된 계획을 읽지 못했습니다. 이 기기에는 그대로 저장됩니다.'});return ksCut(fix({...s,name:'',memo:[],diary:{}}))};
+const ksH=s=>{let a=5381,b=52711;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=a*33^c;b=b*31^c}return s.length+'.'+(a>>>0).toString(36)+(b>>>0).toString(36)};
+let ksD=false,ksQ=[],ksA=null,ksR='',ksS='',ksL=false;
+function ksM(b,l,r,w,p=''){
+  const B=ksJ(b),L=ksJ(l),R=ksJ(r);if(L===R||R===B)return l;if(L===B)return r;if(l==null||r==null)return l??r;
+  const O=x=>!!x&&typeof x==='object'&&!Array.isArray(x),I=x=>Array.isArray(x)&&x.every(e=>O(e)&&e.id);
+  if(O(l)&&O(r)){const o={};for(const k of new Set([...Object.keys(l),...Object.keys(r)])){const v=ksM(O(b)?b[k]:undefined,l[k],r[k],w,p+'.'+k);if(v!==undefined)o[k]=v}return o}
+  if(I(l)&&I(r)){const m=a=>new Map((I(a)?a:[]).map(x=>[x.id,x])),x=m(b),y=m(l),z=m(r),q=a=>[...a.keys()].filter(i=>x.has(i)&&y.has(i)&&z.has(i)).join(),f=q(y)!==q(x)?[y,z]:[z,y];
+    return [...new Set([...f[0].keys(),...f[1].keys()])].map(i=>ksM(x.get(i),y.get(i),z.get(i),w)).filter(Boolean)}
+  if(/^\.tree\./.test(p))return [Math.max(l[0],r[0]),Math.max(l[1],r[1])];
+  return w?l:r}
+/* 한쪽에서 지운 목표를 다른 쪽 기록이 가리키고 있으면 함께 정리한다 */
+function ksTidy(b,m){const g=new Set(m.goals.map(x=>x.id)),x=new Set(b.goals.map(x=>x.id).filter(i=>!g.has(i)));if(x.size){for(const f of ['done','qd'])for(const k in m[f])if(x.has(m[f][k][0]))delete m[f][k];for(const f of ['pin','qp'])for(const k in m[f])if(x.has(m[f][k]))delete m[f][k];for(const e of m.events){e.gs=(e.gs||[]).filter(i=>!x.has(i));if(x.has(e.g))e.g=''}for(const y of m.todo||[])if(x.has(y.g))y.g=''}if(b.goals.length)norm(m.goals);return m}
+async function ksGet(u,id){const d=(await TODO.req(u,ksP+'?select=data,updated_at&id=eq.'+id))?.[0];if(!d)return null;if(d.data?.v>1)throw Object.assign(Error(),{ks:'계정의 계획이 더 새로운 판에서 저장되었습니다. 앱을 닫았다가 다시 열어 주세요.'});return {at:+d.updated_at,j:d.data.z?await ungz(d.data.z):d.data.json}}
+async function ksSet(u,id,j,old){
+  const at=Math.max(Date.now(),(old||0)+1),o={data:{v:1,...await body(j)},deleted:false,updated_at:at};
+  if(old)return (await TODO.req(u,ksP+'?id=eq.'+id+'&updated_at=eq.'+old+'&select=id',{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify(o)}))?.length?at:0;
+  try{await TODO.req(u,ksP,{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({user_id:u,id,...o})});return at}catch(e){if(e.st===409)return 0;throw e}}
+const ksKeep=async(u,id,at,j)=>LS.set(ksB(u,id),{at,...await body(j)});
+async function ksBase(u,id){const b=LS.get(ksB(u,id));if(!b?.at)return null;try{return {at:b.at,s:ksFix(JSON.parse(b.z?await ungz(b.z):b.json))}}catch(e){return null}}
+const ksOf=c=>c===C?S:c.S,ksLo=c=>ksFix(JSON.parse(JSON.stringify(ksOf(c))));
+function ksPut(c,m){const o=ksOf(c),s=fix({...JSON.parse(ksJ(m)),name:o.name,memo:o.memo,diary:o.diary});c.S=s;if(c!==C)return local(c);S=s;local(c);undo=null;if($('undo'))$('toast').hidden=true;came()}
+/* 맞춘 결과: ok 저장됨, ask 고르기를 기다림, eg 예시라서 올리지 않음, '' 다음에 다시 */
+async function ksRun(c,u){
+  const id=c.id,no=()=>dead[id]||!ksOf(c)||c===C&&(lnU!==u||!lnOn()||!!drag),at={},look=async()=>{for(const k in at)delete at[k];for(const x of await TODO.req(u,ksP+'?select=id,updated_at&id=like.plan.*'))at[x.id]=+x.updated_at};
+  await look();if(no())return '';
+  /* 다른 창에서 방금 바꾼 것이 아직 이 창에 오지 않았으면 기다린다 */
+  if(c===C){const f=()=>ksJ(LS.get(PX()+id)?.S)!==ksJ(S);if(f()){await new Promise(f=>setTimeout(f,400));if(no())return '';if(f())local(C)}}
+  let done=false;
+  for(let n=0;n<4&&!done;n++){
+    let b=await ksBase(u,id),x=at['plan.main']&&at['plan.main']!==b?.at?await ksGet(u,'plan.main'):null,s=x&&ksFix(JSON.parse(x.j)),v=x?x.at:at['plan.main'],j;if(no())return '';
+    if(!v||at['plan.main']&&!x&&!b){if(ksOf(c).sample)return 'eg';j=ksJ(ksLo(c));v=0}
+    else if(!b){
+      if(!ksOf(c).sample&&ksJ(s)!==ksJ(ksLo(c))){ksA={id,u,s,at:x.at};return 'ask'}
+      j=ksJ(s);if(j!==ksJ(ksLo(c)))ksPut(c,s);await ksKeep(u,id,x.at,j);break}
+    else{const l=ksLo(c);j=ksJ(l);
+      if(s){const m=ksTidy(b.s,JSON.parse(ksJ(ksM(b.s,l,s,(LS.get(ksE(id))||0)>x.at)))),q=ksJ(m);if(q!==j)ksPut(c,m);j=q;if(j===ksJ(s)){await ksKeep(u,id,x.at,j);break}}
+      else if(j===ksJ(b.s))break}
+    const y=await ksSet(u,'plan.main',j,v);if(y){await ksKeep(u,id,y,j);done=true}else await look();if(n===3&&!done)return ''}
+  if(no())return '';if(ksA?.id===id)ksA=null;
+  /* 일기: 날마다 나중에 쓴 쪽 */
+  const kn=LS.get(ksN(u,id))||{},yr=()=>{const o={},d=ksOf(c).diary;for(const k of Object.keys(d).sort())(o[k.slice(0,4)]??={})[k]=ent(d[k]);return o};let ch=false;
+  for(const k in at){const y=k.match(/^plan\.note-(\d{4})$/)?.[1];if(!y||at[k]===kn[y]?.[0])continue;const x=await ksGet(u,k);if(no())return '';if(!x)continue;let o={};try{o=JSON.parse(x.j)}catch(e){}
+    const d=ksOf(c).diary;for(const i in o){if(!ok(i)||!o[i])continue;const q=ent(o[i]),a=d[i];if(!a||q.at>a.at||q.at===a.at&&JSON.stringify(q)>JSON.stringify(a)){d[i]=q;ch=true}}at[k]=x.at;kn[y]=[x.at,ksH(x.j)];if(ch)local(c)}
+  if(ch&&c===C)came();const o=yr();let fine=true;
+  for(const y in o){const j=JSON.stringify(o[y]),h=ksH(j);if(h===kn[y]?.[1])continue;const w=await ksSet(u,'plan.note-'+y,j,at['plan.note-'+y]||0);if(w)kn[y]=[w,h];else fine=false}
+  if(!dead[id])LS.set(ksN(u,id),kn);return fine?'ok':''}
+async function ksGo(){
+  while(ksQ.length){const [c,u]=ksQ.shift();try{await ksRun(c,u)}catch(e){}}
+  if(!LOCAL||!C||!S||!lnOn()||TODO.st(lnU).lost)return ksSay();
+  const c=C,u=lnU;ksD=false;let x='',e2='';try{x=await ksRun(c,u);if(x==='')ksD=true}catch(e){ksD=true;e2=e.ks||TODO.why(e);if(!e.st&&!e.lost&&!e.ks&&navigator.onLine!==false)console.warn(e)}
+  if(C===c&&lnU===u){ksS=x;ksR=e2}if(ksD&&!ksR)TODO.kick(2500);ksSay();if(x==='ask'&&!ksL)ksAsk()}
+function ksSay(){
+  if(!LOCAL||!C)return;const n="'"+(S.name||'').trim()+"'",m=!lnOn()?'이 기기에만 저장됩니다. 사용자 단추에서 로그인하면 다른 기기에서도 이어집니다.':TODO.st(lnU).lost?'로그인이 풀려 이 기기에만 저장됩니다. 메모에서 다시 로그인해 주세요.':ksR?ksR+' 이 기기에는 저장되어 있습니다.':ksS==='ask'?'계정에 다른 계획이 있습니다. 사용자 단추에서 쓸 계획을 골라 주세요.':ksS==='eg'?'예시 계획은 계정에 올리지 않습니다. 내 계획을 시작하면 저장합니다.':ksD||!ksS?n+' 계정에 저장하고 있습니다.':n+' 계정에 저장됨. 다른 기기에서도 이어집니다.';
+  if($('sync').textContent!==m)say(m);const e=$('kss');if(e){const h='<p style="margin-top:8px">'+esc(m)+'</p>'+(ksS==='ask'&&lnOn()?'<button class="btn" id="ksb" data-ks="ask">쓸 계획 고르기</button>':!lnOn()||TODO.st(lnU).lost?'<button class="btn q" id="ksi" data-ln="in" data-w="1">계정으로 로그인</button>':'');if(e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h}}}
+/* 처음 이을 때 두 곳에 서로 다른 계획이 있으면 묻는다. 고르지 않은 것도 이 기기에 다른 사용자로 남긴다 */
+const ksI=(s,d)=>esc('목표 '+s.goals.length+'개'+(s.goals.length?'('+s.goals.slice(0,3).map(g=>g.name||'이름 없음').join(', ')+(s.goals.length>3?' 등':'')+')':'')+', 끝낸 세션 '+Object.keys(s.done||{}).length+'개'+(d?', '+(d.getMonth()+1)+'월 '+d.getDate()+'일 '+p2(d.getHours())+':'+p2(d.getMinutes())+' 저장':''));
+function ksAsk(f){
+  if(!ksA||ksA.id!==C?.id)return;if(!f&&($('dlg').open||$('cer')?.open||T||drag||/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName)))return;ksL=true;
+  $('dlg').innerHTML=`<h2>계획이 두 개 있습니다</h2><p style="margin-top:8px">'${esc(S.name)}' 계정에 저장된 계획과 이 기기의 계획이 다릅니다. 앞으로 쓸 것을 골라 주세요. 고르지 않은 계획은 지우지 않고 이 기기에 다른 사용자로 남겨 둡니다.</p><div class="ppl ksc"><button id="ks1" data-ks="srv">계정의 계획 쓰기<small>${ksI(ksA.s,new Date(ksA.at))}</small></button><button id="ks2" data-ks="dev">이 기기의 계획 쓰기<small>${ksI(S)}</small></button></div><button class="btn q" data-close>나중에 고르기</button>`;if(!$('dlg').open)$('dlg').showModal()}
+async function ksPick(k){
+  if(k==='ask')return ksAsk(1);const a=ksA,c=C;if(!a||a.id!==c.id)return shut();const n=S.name.trim().slice(0,12),i=newId(),srv=k==='srv';
+  cs[i]={id:i,S:fix(JSON.parse(JSON.stringify(srv?{...S,name:n+' (이 기기)',memo:[]}:{...a.s,name:n+' (계정)',memo:[],diary:{}}))),sy:{base:null,dirty:true}};local(cs[i]);
+  ksA=null;ksS='';await ksKeep(a.u,c.id,a.at,ksJ(a.s));if(srv&&C===c)ksPut(c,a.s);shut();toast((srv?'계정의 계획을 씁니다. 이 기기의 계획은 ':'이 기기의 계획을 씁니다. 계정에 있던 계획은 ')+"'"+cs[i].S.name+"' 사용자로 남겨 두었습니다.",1);TODO.kick(50)}
+/* 할 일 앱에서 넘어오면 그 계정과 이름이 같은 사용자로 연다 */
+function ksCome(){
+  const u=TODO.went(),n=u&&TODO.name(u);if(!n||TODO.norm(S.name)===n)return;const i=people().find(i=>TODO.norm(pname(i))===n);
+  if(i)openP(i);else if(people().length===1&&S.sample){S.name=n;save();lnTake();draw()}else{openP(newId(),n);save();draw()}}
 /* ---------- 저장: 계정마다, 그 안의 사용자마다 문서 하나 ----------
    계정: data/users/<계정>/planner, planner-<번호> (본인 계정만 읽고 쓴다)
    기기: jaturi-time-v1:<계정>:<사용자>. 계정을 확인하기 전에는 아무 계획도 보여 주지 않는다 */
@@ -683,7 +767,7 @@ function people(){let k=[];try{k=Object.keys(localStorage).filter(x=>x.startsWit
   return [...new Set([...k,...Object.keys(rem),...Object.keys(cs)])].filter(id=>isP(id)&&!dead[id]).sort()}
 const pname=id=>(C?.id===id?S.name:get(id)?.S?.name??rem[id]?.name??'나').trim()||'이름 없음';
 function local(c){if(!LS.set(PX()+c.id,{S:c===C?S:c.S,sy:c.sy})&&!dbx)say('이 브라우저가 저장을 막고 있어 창을 닫으면 내용이 사라집니다.')}
-function save(){C.sy.dirty=true;local(C);lnPut();clearTimeout(C.tm);C.tm=setTimeout(push,700,C)}
+function save(){C.sy.dirty=true;local(C);lnPut();if(LOCAL){ksD=true;LS.set(ksE(C.id),Date.now());if(lnOn())TODO.kick(1200)}clearTimeout(C.tm);C.tm=setTimeout(push,700,C)}
 const ent=e=>({t:String(e.t||'').slice(0,1000),p:String(e.p||'').slice(0,60),m:[1,2,3].includes(+e.m)?+e.m:0,at:+e.at||0,...(e.w?{w:String(e.w).slice(0,60)}:{})}),hasD=d=>{const e=S.diary[d];return !!e&&!!(e.t.trim()||e.p.trim()||e.m)};
 let nts={};const NT=/^note-(planner[\w-]*)-(\d{4})$/;
 function takeN(c){let ch=false;const s=c===C?S:c.S;if(!s)return ch;for(const k in nts){if(k.match(NT)[1]!==c.id)continue;let o;try{o=JSON.parse(nts[k].json)}catch(e){continue}
@@ -741,7 +825,7 @@ function demo(){S=sample();const t=today;today=S.from;build();today=t;let n=0; /
 function bare(s){if(s.blank||s.memo?.length||Object.keys(s.diary||{}).length||s.sample||s.goals.length||Object.keys(s.done).length||Object.keys(s.pin).length||!ok(s.from)||s.to!==add(s.from,27))return false;
   const f=x=>JSON.stringify([x.L,x.R,x.max,x.wk,x.we,x.events.map(({id,...e})=>e)]);return f(s)===f(base())}
 function openP(id,nm){
-  shut();if(C?.id===id)return;lnU='';lnB=null;
+  shut();if(C?.id===id)return;if(C&&ksD&&lnOn()){C.S=S;ksQ.push([C,lnU]);TODO.kick(300)}ksD=false;ksS=ksR='';ksL=false;lnU='';lnB=null;
   if(C){C.S=S;if(C.sy.dirty){clearTimeout(C.tm);push(C)}clearTimeout(C.tn);pushN(C)}
   const c=get(id)||(cs[id]={id,S:null,sy:{base:null,dirty:false}});C=c;if(c.S&&!bare(c.S))S=c.S;else{const n=c.S?.name;today=iso(new Date());demo();c.S=S;if(n!=null){S.name=n;save()}}
   if(nm!=null)S.name=nm;lnTake();LS.set(LAST(),id);T=LS.get(TX(id));undo=was=drag=null;waitDraw=false;clearTimeout(lt);$('toast').hidden=true;sel=today=dnow();ST={p:'w',d:today,s:''};cm='';draw();tick();if(S.sample)late();setTimeout(bell,700)}
@@ -749,7 +833,7 @@ function start(){const l=people(),z=LS.get(LAST());openP(l.includes(z)?z:l[0]||(
 async function kill(id){
   const c=get(id);if(LOCAL)lnSet(id,'');dead[id]=1;clearTimeout(c?.tm);if(C?.id===id)C=null;start();
   while(c?.busy)await new Promise(f=>setTimeout(f,100));
-  try{if(dbx&&ready){await ref(id).delete();while(c?.nb)await new Promise(f=>setTimeout(f,100));for(const k in nts)if(k.match(NT)[1]===id)await ref(k).delete()}delete cs[id];delete rem[id];LS.del(PX()+id);LS.del(TX(id))}
+  try{if(dbx&&ready){await ref(id).delete();while(c?.nb)await new Promise(f=>setTimeout(f,100));for(const k in nts)if(k.match(NT)[1]===id)await ref(k).delete()}delete cs[id];delete rem[id];LS.del(PX()+id);LS.del(TX(id));if(LOCAL)for(const k of Object.keys(localStorage))if(/^jaturi-plan-/.test(k)&&k.endsWith(':'+id))LS.del(k)}
   catch(e){delete dead[id];say('계정에서 삭제하지 못했습니다. 잠시 뒤 다시 시도해 주세요.')}}
 /* 계정 구분이 없던 때의 기록은 앱 주인의 첫 사용자로 옮긴다 */
 function adopt(){const j=LS.get(KEY);if(!j?.S)return;if(!LS.get(PX()+'planner')&&!LS.set(PX()+'planner',j))return;const q=LS.get(KEY+'-timer');if(q)LS.set(TX('planner'),q);LS.del(KEY);LS.del(KEY+'-timer')}
@@ -797,7 +881,8 @@ function takeU(l){
   if(C.id===go){undo=was=null;draw()}else openP(go);
   toast(n+'명의 계획을 불러왔습니다.',1)}
 async function boot(){
-  if(!self.claude?.use){adopt();start();say('이 기기에만 저장됩니다.');TODO.start(lnGo);return}
+  if(LOCAL){const a=$('apgo');a.hidden=false;a.href=TODO.app('todo','../할일앱/할 일.html');a.onclick=()=>TODO.leave(lnU)}
+  if(!self.claude?.use){adopt();start();ksCome();ksSay();TODO.hook({go:ksGo,dirty:()=>ksD&&lnOn()});TODO.start(lnGo);addEventListener('pageshow',e=>{if(e.persisted&&C)ksCome()});return}
   const wait=b=>{$('view').innerHTML='<div class="empty"><h2>내 계획을 불러오고 있습니다</h2><p>'+(b?'계정 확인이 늦어지고 있습니다. 기다리거나, 계정과 따로 이 기기에만 저장하며 쓸 수 있습니다.':'어느 계정인지 확인한 뒤 그 계정의 계획만 보여 줍니다.')+'</p>'+(b?'<button class="btn q" id="dev" data-dev>이 기기에만 저장하고 쓰기</button>':'')+'</div>'};
   wait();setTimeout(()=>{if(!C)wait(1)},8000);
   const use=n=>Promise.resolve().then(()=>claude.use(n)).catch(()=>null),dp=use('db'),user=await use('user');
@@ -1474,13 +1559,13 @@ function dayL(a,z,p){
 function dBody(l,z,p){return `${l.length?`<div class="dys">${l.map(d=>dRow(d,p==='d'?2:0)).join('')}</div>`:p==='d'?`<button class="btn q" id="dyw" data-dy="${z}">${z===today?'오늘':'이날'} 결산 쓰기</button>`:'<p class="lead">이 기간에 쓴 일기가 없습니다.</p>'}`}
 function whoD(ask){
   const l=people(),n=esc(pname(C.id));
-  $('dlg').innerHTML=ask?`<h2>${n} 사용자를 삭제할까요?</h2><p style="margin-top:10px">이 사용자의 기간, 일정, 목표, 완료 기록이 모두 지워지고 되돌릴 수 없습니다. 다른 사용자의 계획은 그대로입니다.</p><button class="btn" id="pk" data-pk="${esc(C.id)}">삭제</button><button class="btn q" id="pb" data-who>취소</button>`:
-  `<h2>사용자</h2><p style="margin-top:8px">사용자마다 기간, 일정, 목표, 기록을 따로 저장합니다. ${dbx?'내 계정에만 저장되어 다른 계정에서는 보이지 않습니다.':'지금은 이 기기에만 저장됩니다.'+(LOCAL?' 브라우저 기록을 지우면 함께 사라지니 가끔 백업해 두세요.':'')}</p>
+  $('dlg').innerHTML=ask?`<h2>${n} 사용자를 삭제할까요?</h2><p style="margin-top:10px">${LOCAL&&lnOn()&&ksS==='ok'?'이 기기에서만 지워집니다. 계정에 저장된 계획은 남아 있어, 같은 이름으로 다시 만들면 이어집니다.':'이 사용자의 기간, 일정, 목표, 완료 기록이 모두 지워지고 되돌릴 수 없습니다.'} 다른 사용자의 계획은 그대로입니다.</p><button class="btn" id="pk" data-pk="${esc(C.id)}">삭제</button><button class="btn q" id="pb" data-who>취소</button>`:
+  `<h2>사용자</h2><p style="margin-top:8px">사용자마다 기간, 일정, 목표, 기록을 따로 저장합니다. ${LOCAL?'':dbx?'내 계정에만 저장되어 다른 계정에서는 보이지 않습니다.':'지금은 이 기기에만 저장됩니다.'}</p>${LOCAL?'<div id="kss"></div>':''}
   <div class="ppl">${l.map(i=>`<button id="p-${esc(i)}" data-p="${esc(i)}" aria-pressed="${i===C.id}">${esc(pname(i))}</button>`).join('')}</div>
   <form id="addp"><label>새 사용자 (예시 계획부터 시작)<input id="pnew" maxlength="20" placeholder="예: 민지" autocomplete="off"></label><button class="btn">추가</button></form>
   <label style="margin-top:14px">지금 사용자 이름만 고치기 (계획은 그대로)<input id="pname" value="${esc(S.name)}" maxlength="20" autocomplete="off"></label>
   ${l.length>1?`<button class="btn q" id="pd" data-pd0>${n} 사용자 삭제</button>`:''}${LOCAL?'<button class="btn q" id="bks" data-bks>백업 파일로 저장</button><button class="btn q" id="bkl" data-bkl>백업 불러오기</button>':''}<button class="btn q" id="bmv" data-mv>글자로 옮기기</button><button class="btn q" data-close>닫기</button>`;
-  if(!$('dlg').open)$('dlg').showModal()}
+  if(LOCAL&&!ask)ksSay();if(!$('dlg').open)$('dlg').showModal()}
 $('bkf').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)loadBak(f)});
 $('dlg').addEventListener('submit',e=>{if(e.target.id!=='addp')return;e.preventDefault();const n=$('pnew').value.trim();if(!n){$('pnew').focus();return}
   const id=newId();openP(id,n);save();location.hash='all';draw();scrollTo(0,0);toast(n+' 사용자를 추가했습니다. 예시 계획부터 시작합니다.',1)});
@@ -1516,7 +1601,7 @@ $('dlg').addEventListener('submit',async e=>{if(e.target.id!=='lnf')return;e.pre
   if(x.m){if($('lne')){$('lne').textContent=x.m;b.disabled=false;b.textContent='로그인';$('lnp').focus()}return}
   /* 아직 이름이 없는 계정이면 지금 사용자 이름을 붙인다 */
   if(C?.id===id&&TODO.ready(x.uid)&&!x.name&&TODO.norm(S.name))TODO.setName(x.uid,S.name);
-  lnGo();if(!$('lnf'))return;const n=TODO.name(x.uid);n&&n!==TODO.norm(S.name)?lnNo(n):mmD()});
+  lnGo();if(!$('lnf'))return;const n=TODO.name(x.uid);n&&n!==TODO.norm(S.name)?lnNo(n):lnW?whoD():mmD()});
 $('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))shut()});
 
 /* ---------- 막대 끌기 ---------- */
@@ -1936,6 +2021,7 @@ document.addEventListener('click',e=>{
   else if(q.d){wo=!(wo&&sel===q.d);sel=q.d;draw()}
   else if('wf' in q){wf=!wf;try{localStorage.setItem(KEY+'-week',wf?'0':'1')}catch(e){}draw()}
   else if(q.ln)lnDo(q);
+  else if(q.ks)ksPick(q.ks);
   else if('memo' in q||'mmc' in q||'mmu' in q||q.mmk||q.mme||q.mmd)mmGo(q);
   else if('cm' in q){cm=q.cm;draw();if(b.disabled)$('cms').focus()}
   else if(q.go){sel=+q.go?add(sel,+q.go):today;draw()}
